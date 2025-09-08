@@ -1,0 +1,80 @@
+-- LocalScript (put inside StarterPlayerScripts)
+-- Teleports you safely to the top/roof of your base
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+
+-- Get HRP safely
+local function getHRP()
+    local char = player.Character or player.CharacterAdded:Wait()
+    return char:WaitForChild("HumanoidRootPart")
+end
+
+-- GUI setup
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "TPGui"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(0.4, 0, 0.07, 0) -- 40% width, 7% height
+button.Position = UDim2.new(0.3, 0, 0.05, 0) -- centered top
+button.BackgroundColor3 = Color3.fromRGB(40, 150, 255)
+button.TextColor3 = Color3.fromRGB(255, 255, 255)
+button.TextScaled = true
+button.Font = Enum.Font.SourceSansBold
+button.Text = "TP to Roof"
+button.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = button
+
+-- 🔹 Change this to your base model's name
+local BASE_NAME = "YourBase"
+
+-- Find the very top of the base
+local function getRoofCF()
+    local base = workspace:FindFirstChild(BASE_NAME)
+    if base and base:IsA("Model") then
+        local cf, size = base:GetBoundingBox()
+        -- Place character at the top Y + a few studs above
+        local topPos = cf.Position + Vector3.new(0, size.Y/2 + 5, 0)
+        return CFrame.new(topPos)
+    end
+    return nil
+end
+
+-- Safe teleport
+local function teleportToRoof()
+    local hrp = getHRP()
+    local roofCF = getRoofCF()
+    if roofCF then
+        -- Set position above roof
+        hrp.CFrame = roofCF
+
+        -- Stabilize character briefly
+        local bv = Instance.new("BodyVelocity")
+        bv.Velocity = Vector3.new(0, 0, 0)
+        bv.MaxForce = Vector3.new(4000, 4000, 4000)
+        bv.Parent = hrp
+
+        task.delay(0.2, function()
+            bv:Destroy()
+        end)
+    else
+        warn("Base not found: " .. BASE_NAME)
+    end
+end
+
+-- Button click
+button.MouseButton1Click:Connect(teleportToRoof)
+
+-- Optional PC hotkey
+UIS.InputBegan:Connect(function(input, gpe)
+    if gpe then return end
+    if input.KeyCode == Enum.KeyCode.T then
+        teleportToRoof()
+    end
+end)
